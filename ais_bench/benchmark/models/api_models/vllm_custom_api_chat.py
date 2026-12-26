@@ -90,6 +90,13 @@ class VLLMCustomAPIChat(BaseAPIModel):
             else meta_template
         )
         self.model = model if model else self._get_service_model_path()
+        # Pin chat requests only when explicitly requested. Rank 0 is valid.
+        dp_rank = os.environ.get("AISBENCH_DP_RANK")
+        if dp_rank is not None:
+            if not (dp_rank.isascii() and dp_rank.isdecimal()):
+                raise ValueError("AISBENCH_DP_RANK must be a non-negative integer")
+            self.headers["X-data-parallel-rank"] = dp_rank
+            self.logger.info(f"Requesting vLLM data parallel rank {dp_rank}")
         self.url = self._get_url()
         self.template_parser = APITemplateParser(self.meta_template)
         self.session = None
